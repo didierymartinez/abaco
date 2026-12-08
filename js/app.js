@@ -1914,6 +1914,29 @@
     return '';
   }
 
+  // Resultados para los juegos de tablas: de las tablas que ya empezó, más seguido los que le cuestan.
+  function tablasFacts(count) {
+    const st = data.tablas;
+    const seen = new Set();
+    const pool = [];
+    T.ORDER.filter(n => T.started(st, n)).flatMap(T.factsOf).forEach(([a, b]) => {
+      const k = T.key(a, b);
+      if (a === 1 || b === 1 || seen.has(k)) return;
+      seen.add(k);
+      pool.push({ f: [a, b], w: [4, 3, 2, 1.5, 1, 1][T.state(st, a, b).box] });
+    });
+    const total = pool.reduce((sum, p) => sum + p.w, 0);
+    const out = [];
+    while (out.length < count && pool.length) {
+      let r = Math.random() * total;
+      const p = pool.find(x => (r -= x.w) < 0) || pool[pool.length - 1];
+      const prev = out[out.length - 1];
+      if (prev && pool.length > 1 && T.key(prev[0], prev[1]) === T.key(p.f[0], p.f[1])) continue;
+      out.push(Math.random() < 0.5 ? [p.f[1], p.f[0]] : p.f.slice());
+    }
+    return out;
+  }
+
   function masteredCount() {
     return Object.values(data.tablas.facts).filter(f => f.box >= T.MASTER_BOX).length;
   }
@@ -1952,6 +1975,14 @@
     next.addEventListener('click', () => openTabla(cur));
     box.appendChild(next);
 
+    const games = $('tablas-games');
+    games.innerHTML = '';
+    if (anyStarted) {
+      const unlocked = gamesUnlocked();
+      const today_ = gameOfToday();
+      J.GAMES.filter(g => g.group === 'tablas').forEach(g => games.appendChild(gameCard(g, unlocked, today_, 'tablas-bubble', 'tablas')));
+    }
+    $('tablas-games-card').hidden = !anyStarted;
     $('tablas-count').textContent = `${masteredCount()} de 55 dominados`;
     renderTablasMap();
     renderTablasList();
@@ -2462,8 +2493,16 @@
 
   // Los juegos con cuentas se abren cuando ya sabe sumar en la ruta.
   function gameOpen(g) {
+    if (g.tablas) return T.ORDER.some(n => T.started(data.tablas, n));
     return !g.from || C.levelIndex(data.levelId) >= C.levelIndex(g.from);
   }
+
+  function lockedText(g) {
+    return g.tablas ? '🔒 Se abre cuando empieces la tabla del 2, en «Tablas»' : `🔒 Se abre en el nivel ${g.from}: ${C.getLevel(g.from).name}`;
+  }
+
+  // A dónde vuelve al salir de un juego: a Juegos o a Tablas.
+  let gameFrom = 'games';
 
   function gameOfToday() {
     return J.gameOfDay(dayNumber(today()), J.GAMES.filter(gameOpen));
@@ -2473,7 +2512,7 @@
     const unlocked = gamesUnlocked();
     const today_ = gameOfToday();
     $('games-bubble').textContent = unlocked
-      ? `¡Elige un juego! El de hoy es «${today_.name}». Unos son con tu ábaco y otros entrenan tu atención y tu memoria.`
+      ? `¡Elige un juego! El de hoy es «${today_.name}». Hay juegos con tu ábaco, con las tablas y para tu atención y tu memoria.`
       : 'Los juegos se abren cuando terminas tu práctica de hoy. ¡Vamos a practicar primero!';
     const box = $('games-list');
     box.innerHTML = '';
@@ -2495,7 +2534,7 @@
     }
   }
 
-  function gameCard(g, unlocked, today_) {
+  function gameCard(g, unlocked, today_, bubble = 'games-bubble', from = 'games') {
     const open = gameOpen(g);
     const card = document.createElement('button');
     card.type = 'button';
@@ -2510,26 +2549,27 @@
       info.appendChild(textSpan(`Nivel: ${g.levelShort(st.level)}`, 'game-record'));
       info.appendChild(masteryDots(st));
     } else {
-      info.appendChild(textSpan(`🔒 Se abre en el nivel ${g.from}: ${C.getLevel(g.from).name}`, 'game-record'));
+      info.appendChild(textSpan(lockedText(g), 'game-record'));
     }
     card.appendChild(info);
     if (g.id === today_.id) card.appendChild(textSpan('Hoy', 'game-badge'));
     card.addEventListener('click', () => {
       if (!open) {
-        mapi('games-bubble', `«${g.name}» se abre cuando llegues a «${C.getLevel(g.from).name}». ¡Sigue tu camino!`, 'try');
+        mapi(bubble, g.tablas ? `«${g.name}» se abre cuando empieces la tabla del 2. ¡Vamos a «Tablas»!` : `«${g.name}» se abre cuando llegues a «${C.getLevel(g.from).name}». ¡Sigue tu camino!`, 'try');
         return;
       }
       if (!gamesUnlocked()) {
-        mapi('games-bubble', 'Primero tu práctica de hoy y después, ¡a jugar!', 'try');
+        mapi(bubble, 'Primero tu práctica de hoy (del camino, del dictado o de las tablas) y después, ¡a jugar!', 'try');
         return;
       }
-      openGame(g);
+      openGame(g, from);
     });
     return card;
   }
 
   // Pantalla de inicio de cada juego: Mapi explica antes de jugar.
-  function openGame(g) {
+  function openGame(g, from) {
+    gameFrom = from || 'games';
     show('game');
     $('game-title').textContent = `${g.icon} ${g.name}`;
     $('game-status').textContent = '';
@@ -2597,6 +2637,8 @@
       say: (text, mood, speech) => mapi('game-bubble', text, mood, speech),
       status: text => { $('game-status').textContent = text; },
       ask: len => askGameNumber(len),
+      facts: tablasFacts,
+      tables: T.ORDER.filter(n => T.started(data.tablas, n)),
       finish: result => finishGame(g, result)
     });
   }
@@ -2653,6 +2695,7 @@
 
   function finishGame(g, result) {
     stopCurrentGame = null;
+    gameAnswer = null;
     const before = new Set(wonBadges().map(b => b.id));
     const st = data.games[g.id];
     const playedLevel = st.level;
@@ -2687,7 +2730,8 @@
     other.type = 'button';
     other.className = 'btn btn-soft';
     other.textContent = 'Otros juegos';
-    other.addEventListener('click', () => show('games'));
+    other.textContent = gameFrom === 'tablas' ? 'Volver a las tablas' : other.textContent;
+    other.addEventListener('click', () => show(gameFrom));
     row.appendChild(again);
     row.appendChild(other);
     board.appendChild(row);
@@ -2697,7 +2741,7 @@
     confetti(outcome.change > 0 ? 80 : result.ok ? 40 : 15);
   }
 
-  $('game-exit').addEventListener('click', () => show('games'));
+  $('game-exit').addEventListener('click', () => show(gameFrom));
   $('game-voice').addEventListener('click', () => {
     data.settings.voice = !data.settings.voice;
     save();
@@ -2733,6 +2777,8 @@
       { id: 'datos25', icon: '🟩', name: '25 resultados', desc: 'Dominar 25 resultados del mapa de las tablas', won: d => Object.values(d.tablas.facts).filter(f => f.box >= T.MASTER_BOX).length >= 25 },
       { id: 'tablas3', icon: '🎯', name: '2, 5 y 10', desc: 'Dominar las tablas del 2, el 5 y el 10', won: d => [2, 5, 10].every(n => T.isMastered(d.tablas, n)) },
       { id: 'tablas9', icon: '🏆', name: 'Todas las tablas', desc: 'Dominar todas las tablas del 2 al 10', won: d => T.ORDER.every(n => T.isMastered(d.tablas, n)) },
+      { id: 'globos', icon: '🎈', name: 'Revientaglobos', desc: 'Cumplir la meta de «Revienta el globo»', won: d => d.games.globos.plays.some(p => p.ok) },
+      { id: 'carrera', icon: '⏱️', name: 'Tablas veloces', desc: 'Responder 12 tablas bien en un minuto', won: d => Object.values(d.games.carrera.best).some(s => s >= 12) },
       { id: 'juego1', icon: '🎮', name: 'A jugar', desc: 'Terminar un juego', won: d => (d.games.log || []).length >= 1 },
       { id: 'poner', icon: '✋', name: 'Dedos rápidos', desc: 'Cumplir la meta de «Pon el número»', won: d => Object.entries(d.games.poner.best).some(([l, s]) => s <= J.PONER_GOAL[l]) },
       { id: 'escucha4', icon: '🎧', name: 'Oído de soroban', desc: 'Acertar una cuenta dictada de 4 números', won: d => (d.games.escucha.best[4] || 0) >= 1 },

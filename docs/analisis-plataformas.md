@@ -237,6 +237,14 @@ Una sección nueva en Mi Ábaco para que aprenda las tablas. Las guías de ense�
 - **Hojas imprimibles:** la tabla en orden para completar y 20 resultados salteados de las tablas ya empezadas, con hoja de respuestas.
 - **Medallas:** primera tabla, 25 resultados, 2-5-10 y todas las tablas.
 
+**Juegos con las tablas:** cuatro juegos en el grupo «Con las tablas» de Juegos, que también aparecen en la sección Tablas. Dan variedad a la práctica de memoria y suman motivación:
+- **Revienta el globo** (elegir el resultado, o el número que falta en los niveles altos).
+- **Carrera de tablas:** un minuto escribiendo. Es la práctica con tiempo que sirve para notar qué ya se recuerda.
+- **Parejas** (memorama de multiplicación y resultado).
+- **Saltos de rana:** contar de n en n, tocando los múltiplos en orden.
+
+Usan solo las tablas empezadas y eligen los resultados con más peso cuanto más baja es su caja, así que los que le cuestan salen más. No cambian las cajas de repaso: el dominio de cada resultado se mide en «Practica» y en la práctica de hoy, donde responde escribiendo y sin opciones.
+
 ## 12. Ideas para siguientes versiones
 
 - **Evaluación inicial** al estilo Smartick o la «recomendación» de Supercerebros, para elegir el nivel de inicio automáticamente.

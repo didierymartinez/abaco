@@ -9,8 +9,8 @@
  * y sube VERSION.
  */
 const PREFIX = 'mi-abaco-';
-const VERSION = PREFIX + 'v13';
-const ASSETS = '13';
+const VERSION = PREFIX + 'v14';
+const ASSETS = '14';
 const SHELL = [
   './',
   'index.html',

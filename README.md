@@ -32,7 +32,15 @@ La app tiene seis secciones en la barra inferior:
   Cada resultado tiene su caja de repaso: sube cuando lo responde bien y rápido (6 segundos o menos), como máximo una vez por día, y vuelve a la caja 1 si se equivoca. Se domina en la caja 4, es decir, al recordarlo en 4 días distintos. La tabla siguiente se abre cuando la anterior tiene 8 resultados recordados en 2 días. La **práctica de hoy** (unos 3 minutos) junta los resultados que tocan repasar, primero los que más le cuestan.
 
   El **mapa de las tablas** (la tabla del 1 al 10) se pinta a medida que los recuerda: amarillo, aprendiendo; verde claro, casi; verde, dominado. Tocar una casilla la muestra con bolitas. La práctica de las tablas cuenta para la racha y abre los juegos.
-- 🎮 **Juegos:** se abren como premio después de practicar ese día (en pantalla, con la hoja o con el dictado). Hay dos grupos.
+
+  **Juegos con las tablas** (en Tablas y en Juegos): usan solo las tablas que ya empezó y sacan más seguido los resultados que le cuestan.
+  - **🎈 Revienta el globo:** sale una multiplicación y suben globos con números; hay que tocar el del resultado antes de que se escape. En los niveles altos se pregunta el número que falta (3 × ? = 12).
+  - **⏱️ Carrera de tablas:** un minuto para responder, escribiendo, todas las que pueda. Meta de 6 a 22.
+  - **🃏 Parejas de tablas:** memorama que une cada multiplicación con su resultado, de 3 a 8 parejas.
+  - **🐸 Saltos de rana:** tocar en orden los números de una tabla (3, 6, 9…) entre piedras trampa.
+
+  Igual que los demás juegos, cada uno sube de nivel solo con dominio en 2 días distintos. Los juegos son práctica extra: los resultados se dan por dominados en «Practica» y en la práctica de hoy.
+- 🎮 **Juegos:** se abren como premio después de practicar ese día (en pantalla, con la hoja, con el dictado o con las tablas). Hay tres grupos: con tu ábaco, con las tablas (los cuatro de arriba) y de atención y memoria.
 
   **🧮 Con tu ábaco** (se juegan con el ábaco físico; la app dicta o muestra, cronometra y revisa):
   - **Pon el número:** sale un número y ella lo pone rápido en su ábaco. Toca «¡Listo!» y compara su ábaco con el de la pantalla. Nivel = cantidad de cifras; meta: 7 de 8 bien dentro de un tiempo.
@@ -132,7 +140,7 @@ Con internet, la app siempre pide la versión actual. Al detectar una versión n
 | `js/soroban.js` | Soroban en SVG: tocar o deslizar las cuentas, flechas del teclado |
 | `js/caligrafia.js` | Trazos de los números 0–9 con su orden, para las hojas de caligrafía |
 | `js/tablas.js` | Tablas de multiplicar: orden, lecciones con bolitas, trucos, cajas de repaso por resultado, práctica de hoy, pistas y hojas |
-| `js/juegos.js` | Los juegos con el ábaco físico (pon el número, escucha y calcula, mira y calcula) y los de concentración (Schulte, memoria de cifras, flash del ábaco y Corsi), con niveles que suben con dominio |
+| `js/juegos.js` | Los juegos con el ábaco físico (pon el número, escucha y calcula, mira y calcula), con las tablas (globos, carrera, parejas y saltos de rana) y de concentración (Schulte, memoria de cifras, flash del ábaco y Corsi), con niveles que suben con dominio |
 | `js/app.js` | Lógica de la app: mapa de progreso, sesión con ayuda «?», estrellas y medallas, Mapi y su voz, práctica en papel, dictado, impresión y padres |
 | `manifest.webmanifest`, `sw.js`, `icons/` | App instalable y sin conexión |
 | `lectura/index.html` | Mi Lectura: bienvenida y lectores, hoy, sesión, resultado, ejercicios, lector, progreso y ajustes; Lino en SVG |

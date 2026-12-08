@@ -6,6 +6,12 @@
  *   Escucha y calcula  Mapi dicta una cuenta en cadena y ella la hace en su ábaco
  *   Mira y calcula     los números aparecen uno por uno y los va sumando en su ábaco
  *
+ * Con las tablas de multiplicar (solo con las tablas que ya empezó en «Tablas»):
+ *   Revienta el globo  tocar el globo con el resultado (o el número que falta)
+ *   Carrera de tablas  un minuto para responder todas las que pueda, escribiendo
+ *   Parejas de tablas  memorama: unir cada multiplicación con su resultado
+ *   Saltos de rana     tocar en orden los números de una tabla (3, 6, 9…)
+ *
  * De concentración y memoria (solo en pantalla):
  *   Tabla de Schulte   encontrar los números en orden (atención y rapidez visual)
  *   Recuerda el número ver un número unos segundos y escribirlo (memoria de trabajo)
@@ -32,11 +38,30 @@
   const PONER_GOAL = { 1: 45, 2: 70, 3: 100 };
   // Tiempo para mover las bolitas después de cada número de una cuenta en cadena.
   const CHAIN_PAUSE = 2600;
+  // Revienta el globo: globos, segundos para tocarlo y si se pregunta el número que falta.
+  const GLOBOS = {
+    1: { opts: 3, ms: 9000, missing: false, name: '3 globos, con calma' },
+    2: { opts: 4, ms: 7000, missing: false, name: '4 globos' },
+    3: { opts: 4, ms: 5000, missing: false, name: '4 globos más rápidos' },
+    4: { opts: 4, ms: 8000, missing: true, name: '¿qué número falta?' },
+    5: { opts: 5, ms: 6000, missing: true, name: '¿qué número falta?, más rápido' }
+  };
+  // Carrera de tablas: respuestas bien en 60 segundos.
+  const CARRERA_GOAL = { 1: 6, 2: 9, 3: 12, 4: 15, 5: 18, 6: 22 };
+  const CARRERA_SECONDS = 60;
+  // Saltos de rana: saltos, piedras (casillas) y segundos.
+  const SALTOS = {
+    1: { count: 5, cells: 9, cols: 3, sec: 20, near: false, name: '5 saltos' },
+    2: { count: 10, cells: 16, cols: 4, sec: 35, near: false, name: '10 saltos' },
+    3: { count: 10, cells: 20, cols: 4, sec: 35, near: true, name: '10 saltos y piedras trampa' },
+    4: { count: 10, cells: 25, cols: 5, sec: 30, near: true, name: '10 saltos, más rápido' }
+  };
   const lower = (a, b) => a < b;
   const higher = (a, b) => a > b;
 
   const GROUPS = [
     { id: 'abaco', icon: '🧮', name: 'Con tu ábaco', note: 'Ten tu ábaco a la mano: aquí calculas con tus dedos.' },
+    { id: 'tablas', icon: '✖️', name: 'Con las tablas', note: 'Con las tablas que ya empezaste. Las que te cuestan salen más.' },
     { id: 'mente', icon: '🧠', name: 'Atención y memoria', note: 'Solo con tus ojos y tu cabeza.' }
   ];
 
@@ -68,6 +93,42 @@
       goal: () => 'acertar 4 de 5',
       scoreText: s => `${s} de 5`,
       intro: () => 'Ten tu ábaco en 0. Los números van a salir uno por uno. Ve haciendo la cuenta en tu ábaco y al final escribe lo que te dio.'
+    },
+    {
+      id: 'globos', group: 'tablas', tablas: true, icon: '🎈', name: 'Revienta el globo', short: 'Toca el globo con el resultado antes de que se escape.',
+      levels: [1, 2, 3, 4, 5], start: 1, rounds: 10, need: 8, better: higher,
+      levelName: l => GLOBOS[l].name,
+      levelShort: l => `Nivel ${l}`,
+      goal: () => 'acertar 8 de 10',
+      scoreText: s => `${s} de 10`,
+      intro: () => 'Sale una multiplicación y suben globos con números. ¡Revienta el que tiene el resultado antes de que se escape!'
+    },
+    {
+      id: 'carrera', group: 'tablas', tablas: true, icon: '⏱️', name: 'Carrera de tablas', short: 'Un minuto: ¿cuántas respondes bien?',
+      levels: [1, 2, 3, 4, 5, 6], start: 1, better: higher,
+      levelName: l => `meta de ${CARRERA_GOAL[l]} en un minuto`,
+      levelShort: l => `Meta ${CARRERA_GOAL[l]}`,
+      goal: l => `${CARRERA_GOAL[l]} bien en ${CARRERA_SECONDS} segundos`,
+      scoreText: s => `${s} ✓`,
+      intro: () => `Tienes ${CARRERA_SECONDS} segundos. Escribe el resultado y toca ✓. ¡Las que sabes de memoria van rapidísimo!`
+    },
+    {
+      id: 'memorama', group: 'tablas', tablas: true, icon: '🃏', name: 'Parejas de tablas', short: 'Une cada multiplicación con su resultado.',
+      levels: [3, 4, 5, 6, 8], start: 3, better: lower,
+      levelName: l => `${l} parejas`,
+      levelShort: l => `${l} parejas`,
+      goal: l => `terminar en ${l * 2 + 2} turnos o menos`,
+      scoreText: s => `${s} turnos`,
+      intro: () => 'Toca dos cartas. Si una multiplicación y su resultado son pareja, se quedan boca arriba. ¡Recuerda dónde estaba cada carta!'
+    },
+    {
+      id: 'saltos', group: 'tablas', tablas: true, icon: '🐸', name: 'Saltos de rana', short: 'Toca los números de la tabla en orden, de piedra en piedra.',
+      levels: [1, 2, 3, 4], start: 1, better: lower,
+      levelName: l => SALTOS[l].name,
+      levelShort: l => `Nivel ${l}`,
+      goal: l => `llegar en ${SALTOS[l].sec} segundos o menos, con máximo 2 errores`,
+      scoreText: s => `${s} s`,
+      intro: () => 'La rana salta de tantos en tantos. Toca las piedras de la tabla en orden: la primera, la segunda… ¡Cuidado con las piedras trampa!'
     },
     {
       id: 'schulte', group: 'mente', icon: '🔢', name: 'Tabla de Schulte', short: 'Encuentra los números en orden, rápido.',
@@ -586,7 +647,238 @@
   const escucha = (env, life) => chainGame(env, life, BY_ID.escucha);
   const mira = (env, life) => chainGame(env, life, BY_ID.mira);
 
-  const ENGINES = { poner, escucha, mira, schulte, span, flash, corsi };
+  /* ---------- Juegos con las tablas ---------- */
+
+  // Resultados parecidos al correcto (los errores típicos: un grupo de más o de menos).
+  function nearProducts(a, b, n) {
+    const c = a * b;
+    const cand = shuffle([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, c + 1, c - 1, c + 2, c + 10, c - 10]);
+    const out = [];
+    cand.forEach(x => { if (x > 0 && x !== c && !out.includes(x) && out.length < n) out.push(x); });
+    return out;
+  }
+
+  async function globos(env, life) {
+    const def = BY_ID.globos;
+    const spec = GLOBOS[env.level];
+    const facts = env.facts(def.rounds);
+    let score = 0;
+    for (let round = 0; round < facts.length && life.alive; round++) {
+      const [a, b] = facts[round];
+      env.status(`${round + 1} de ${facts.length}`);
+      const right = spec.missing ? b : a * b;
+      const others = spec.missing
+        ? shuffle([b - 1, b + 1, b - 2, b + 2, b + 3, b - 3, b + 4].filter(x => x >= 1 && x <= 10 && x !== b)).slice(0, spec.opts - 1)
+        : nearProducts(a, b, spec.opts - 1);
+      const options = shuffle([right].concat(others));
+      env.board.innerHTML = '';
+      env.board.appendChild(el('p', 'gm-question', spec.missing ? `${a} × ? = ${a * b}` : `${a} × ${b} = ?`));
+      const sky = el('div', 'balloons');
+      sky.style.setProperty('--fly', `${spec.ms}ms`);
+      const colors = ['#ff5d6c', '#3d7bff', '#ffb02e', '#22c08b', '#9b6bff'];
+      const balloons = options.map((o, i) => {
+        const bl = el('button', 'balloon', String(o));
+        bl.type = 'button';
+        bl.style.left = `${8 + (84 / options.length) * i}%`;
+        bl.style.background = colors[i % colors.length];
+        bl.style.animationDelay = `${i * 120}ms`;
+        sky.appendChild(bl);
+        return bl;
+      });
+      env.board.appendChild(sky);
+      if (round === 0) env.say(spec.missing ? '¿Qué número falta?' : '¿Cuál es el resultado?', null, '');
+      const picked = await Promise.race([tap(balloons), life.wait(spec.ms).then(() => -1)]);
+      if (!life.alive) return;
+      balloons.forEach(bl => { bl.disabled = true; bl.classList.add('is-stopped'); });
+      const ok = picked >= 0 && options[picked] === right;
+      const fact = `${a} × ${b} = ${a * b}`;
+      balloons[options.indexOf(right)].classList.add('is-right');
+      if (ok) {
+        score++;
+        balloons[picked].classList.add('is-pop');
+        env.sounds.ok();
+        env.say(`¡Pum! ${fact}.`, 'ok', `${a} por ${b}, ${a * b}`);
+      } else {
+        if (picked >= 0) balloons[picked].classList.add('is-wrong');
+        env.sounds.bad();
+        env.say(picked < 0 ? `¡Se escapó! ${fact}.` : `Era ${right}: ${fact}.`, 'try', `${a} por ${b}, ${a * b}`);
+      }
+      await life.wait(ok ? 900 : 1800);
+    }
+    if (!life.alive) return;
+    env.finish({ score, ok: score >= def.need, stars: roundStars(def, score), text: `Reventaste ${score} de ${facts.length} globos.` });
+  }
+
+  async function carrera(env, life) {
+    const goal = CARRERA_GOAL[env.level];
+    let right = 0, wrong = 0, ended = false;
+    env.board.innerHTML = '';
+    const q = el('p', 'gm-question', '¡Prepárate…!');
+    env.board.appendChild(q);
+    await life.wait(1200);
+    if (!life.alive) return;
+    const end = Date.now() + CARRERA_SECONDS * 1000;
+    const finish = () => {
+      if (ended || !life.alive) return;
+      ended = true;
+      const ok = right >= goal;
+      env.finish({
+        score: right, ok, stars: ok ? 3 : right >= Math.ceil(goal * 0.7) ? 2 : 1,
+        text: `Respondiste ${right} bien` + (wrong ? ` y ${wrong} con error.` : ', ¡sin errores!')
+      });
+    };
+    const clock = () => {
+      if (ended || !life.alive) return;
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0) { finish(); return; }
+      env.status(`⏱ ${left} s · ${right} ✓`);
+      life.wait(250).then(clock);
+    };
+    clock();
+    env.say('¡Ya!', null, '');
+    let pool = [];
+    while (life.alive && !ended) {
+      if (!pool.length) pool = env.facts(12);
+      const [a, b] = pool.shift();
+      q.textContent = `${a} × ${b} =`;
+      q.className = 'gm-question';
+      const answer = await env.ask(3);
+      if (!life.alive || ended) return;
+      if (Number(answer) === a * b) { right++; env.sounds.tick(); q.classList.add('is-ok'); } else {
+        wrong++;
+        env.sounds.bad();
+        q.textContent = `${a} × ${b} = ${a * b}`;
+        q.classList.add('is-wrong');
+        env.say(`${a} × ${b} = ${a * b}`, 'try', '');
+        await life.wait(900);
+        if (!life.alive || ended) return;
+      }
+      [...env.board.querySelectorAll('.answer-row')].forEach(r => r.remove());
+    }
+  }
+
+  async function memorama(env, life) {
+    const pairs = env.level;
+    // Parejas con resultados distintos, para que cada carta tenga una sola pareja.
+    const chosen = [];
+    for (let k = 0; k < 6 && chosen.length < pairs; k++) {
+      env.facts(pairs * 3).forEach(([a, b]) => { if (chosen.length < pairs && !chosen.some(([x, y]) => x * y === a * b)) chosen.push([a, b]); });
+    }
+    const cards = shuffle(chosen.flatMap(([a, b], i) => [{ pair: i, text: `${a} × ${b}`, kind: 'op' }, { pair: i, text: String(a * b), kind: 'res' }]));
+    env.board.innerHTML = '';
+    const grid = el('div', 'memo-grid');
+    grid.style.gridTemplateColumns = `repeat(${cards.length <= 6 ? 3 : 4}, 1fr)`;
+    env.board.appendChild(grid);
+    let open = [];
+    let turns = 0, found = 0, busy = false;
+    const start = Date.now();
+    await new Promise(resolve => {
+      cards.forEach(card => {
+        const b = el('button', 'memo-card');
+        b.type = 'button';
+        b.appendChild(el('span', 'memo-back', '?'));
+        b.appendChild(el('span', 'memo-front ' + card.kind, card.text));
+        b.addEventListener('click', () => {
+          if (!life.alive || busy || b.classList.contains('is-open') || b.classList.contains('is-done')) return;
+          b.classList.add('is-open');
+          env.sounds.tick();
+          open.push({ b, card });
+          if (open.length < 2) return;
+          turns++;
+          env.status(`${turns} ${turns === 1 ? 'turno' : 'turnos'} · ${found} de ${pairs}`);
+          const [x, y] = open;
+          open = [];
+          if (x.card.pair === y.card.pair) {
+            x.b.classList.add('is-done');
+            y.b.classList.add('is-done');
+            found++;
+            env.sounds.ok();
+            env.say(`¡Pareja! ${chosen[x.card.pair][0]} × ${chosen[x.card.pair][1]} = ${chosen[x.card.pair][0] * chosen[x.card.pair][1]}.`, 'ok', '');
+            env.status(`${turns} ${turns === 1 ? 'turno' : 'turnos'} · ${found} de ${pairs}`);
+            if (found === pairs) resolve();
+          } else {
+            busy = true;
+            env.sounds.bad();
+            life.wait(900).then(() => { x.b.classList.remove('is-open'); y.b.classList.remove('is-open'); busy = false; });
+          }
+        });
+        grid.appendChild(b);
+      });
+      env.say('Toca dos cartas…', null, '');
+    });
+    if (!life.alive) return;
+    await life.wait(700);
+    if (!life.alive) return;
+    const goal = pairs * 2 + 2;
+    const ok = turns <= goal;
+    const secs = Math.max(1, Math.round((Date.now() - start) / 1000));
+    env.finish({ score: turns, ok, stars: ok ? 3 : turns <= Math.round(goal * 1.4) ? 2 : 1, text: `Encontraste las ${pairs} parejas en ${turns} turnos (${secs} segundos).` });
+  }
+
+  function saltos(env, life) {
+    const spec = SALTOS[env.level];
+    // La tabla: de las que ya empezó, más seguido la más nueva.
+    const tables = env.tables;
+    const n = Math.random() < 0.5 ? tables[tables.length - 1] : tables[Math.floor(Math.random() * tables.length)];
+    const multiples = Array.from({ length: spec.count }, (_, i) => n * (i + 1));
+    const max = n * (spec.count + 1);
+    const traps = new Set();
+    const near = spec.near ? shuffle(multiples.flatMap(m => [m - 1, m + 1, m + 2, m - 2])) : [];
+    near.forEach(x => { if (traps.size < spec.cells - spec.count && x > 0 && x % n !== 0) traps.add(x); });
+    for (let k = 0; k < 400 && traps.size < spec.cells - spec.count; k++) {
+      const x = 1 + Math.floor(Math.random() * max);
+      if (x % n !== 0) traps.add(x);
+    }
+    const stones = shuffle(multiples.concat([...traps]));
+    let next = 0, errors = 0;
+    const start = Date.now();
+    env.board.innerHTML = '';
+    const path = el('p', 'frog-path', `🐸 De ${n} en ${n}:`);
+    env.board.appendChild(path);
+    const grid = el('div', 'frog-grid');
+    grid.style.gridTemplateColumns = `repeat(${spec.cols}, 1fr)`;
+    env.board.appendChild(grid);
+    stones.forEach(v => {
+      const b = el('button', 'frog-stone', String(v));
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        if (!life.alive || b.disabled || next >= multiples.length) return;
+        if (v === multiples[next]) {
+          b.disabled = true;
+          b.classList.add('is-found');
+          path.textContent = `🐸 De ${n} en ${n}: ${multiples.slice(0, next + 1).join(', ')}`;
+          env.sounds.tick();
+          next++;
+          if (next === multiples.length) {
+            const secs = Math.max(1, Math.round((Date.now() - start) / 1000));
+            const ok = secs <= spec.sec && errors <= 2;
+            env.say(`¡Llegó! La tabla del ${n}: ${multiples.join(', ')}.`, 'ok', '');
+            life.wait(600).then(() => env.finish({
+              score: secs, ok, stars: ok ? 3 : secs <= spec.sec * 1.5 && errors <= 4 ? 2 : 1, noRecord: errors > 2,
+              text: `Saltaste de ${n} en ${n} en ${secs} ${secs === 1 ? 'segundo' : 'segundos'}` + (errors ? ` con ${errors} ${errors === 1 ? 'error' : 'errores'}.` : ' sin caer al agua.')
+            }));
+          }
+        } else {
+          errors++;
+          env.sounds.bad();
+          b.classList.remove('is-wrong');
+          void b.offsetWidth;
+          b.classList.add('is-wrong');
+          env.say(v % n === 0 ? `El ${v} es de la tabla, pero todavía no: primero el ${multiples[next]}.` : `¡Splash! El ${v} no es de la tabla del ${n}.`, 'try', '');
+        }
+      });
+      grid.appendChild(b);
+    });
+    env.say(`Salta de ${n} en ${n}. Primero el ${n}.`);
+    const tick = () => {
+      if (!life.alive || next >= multiples.length) return;
+      env.status(`${Math.round((Date.now() - start) / 1000)} s`);
+      life.wait(500).then(tick);
+    };
+    tick();
+  }
+
+  const ENGINES = { poner, escucha, mira, globos, carrera, memorama, saltos, schulte, span, flash, corsi };
 
   // Arranca un juego en el nivel indicado. Devuelve una función para detenerlo.
   function start(id, env) {
