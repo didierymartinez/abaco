@@ -9,8 +9,8 @@
  * y sube VERSION.
  */
 const PREFIX = 'mi-abaco-';
-const VERSION = PREFIX + 'v12';
-const ASSETS = '12';
+const VERSION = PREFIX + 'v13';
+const ASSETS = '13';
 const SHELL = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   `js/soroban.js?v=${ASSETS}`,
   `js/caligrafia.js?v=${ASSETS}`,
   `js/juegos.js?v=${ASSETS}`,
+  `js/tablas.js?v=${ASSETS}`,
   `js/app.js?v=${ASSETS}`,
   'icons/icon-192.png',
   'icons/icon-512.png',

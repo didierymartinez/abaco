@@ -27,6 +27,7 @@
       lessons: {},
       games: { log: [] },
       dictations: [],
+      tablas: { facts: {}, tables: {}, log: [] },
       levelStars: {},
       stars: 0,
       history: []
@@ -43,6 +44,7 @@
         data.lessons = Object.assign({}, saved.lessons);
         data.levelStars = Object.assign({}, saved.levelStars);
         data.games = Object.assign(defaults().games, saved.games);
+        data.tablas = Object.assign(defaults().tablas, saved.tablas);
       }
     } catch (e) {
       // Sin almacenamiento disponible: la app funciona igual, sin recordar.
@@ -92,7 +94,9 @@
 
   // Racha actual: días seguidos con sesión que terminan hoy (o ayer, si hoy aún no ha practicado).
   function streakInfo() {
-    const days = new Set(data.history.map(h => h.date).concat((data.dictations || []).map(d => d.date)));
+    const days = new Set(data.history.map(h => h.date)
+      .concat((data.dictations || []).map(d => d.date))
+      .concat(data.tablas.log.map(l => l.date)));
     let current = 0;
     let day = today();
     if (!days.has(day)) day = addDays(day, -1);
@@ -285,12 +289,13 @@
     if (currentView === 'session' && view !== 'session') stopSession();
     if (currentView === 'paper' && view !== 'paper') stopPaperTimer();
     if (currentView === 'game' && view !== 'game') stopGame();
+    if (currentView === 'tabla' && view !== 'tabla') stopTabla();
     hush();
     currentView = view;
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'view-' + view; });
-    document.body.classList.toggle('in-session', view === 'session' || view === 'game');
+    document.body.classList.toggle('in-session', view === 'session' || view === 'game' || view === 'tabla');
     $('print-sheets').hidden = view !== 'print';
-    const tab = { home: 'home', dictation: 'home', games: 'games', awards: 'awards', abacus: 'abacus', parents: 'parents', print: 'parents', paper: 'home', result: 'home' }[view];
+    const tab = { home: 'home', dictation: 'home', tablas: 'tablas', tabla: 'tablas', games: 'games', awards: 'awards', abacus: 'abacus', parents: 'parents', print: 'parents', paper: 'home', result: 'home' }[view];
     document.querySelectorAll('#tabbar [data-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
     window.scrollTo(0, 0);
     if (view === 'home') renderHome();
@@ -301,6 +306,7 @@
     if (view === 'paper') renderPaper();
     if (view === 'games') renderGames();
     if (view === 'dictation') renderDictation();
+    if (view === 'tablas') renderTablas();
   }
 
   document.addEventListener('click', e => {
@@ -1347,7 +1353,7 @@
     document.querySelectorAll('#view-print [data-kind]').forEach(n => { n.hidden = !n.dataset.kind.split(' ').includes(kind); });
   }
 
-  ['print-kind', 'print-level', 'print-start', 'print-pages', 'print-answers', 'print-warmup', 'print-digit'].forEach(id => {
+  ['print-kind', 'print-level', 'print-start', 'print-pages', 'print-answers', 'print-warmup', 'print-digit', 'print-tabla'].forEach(id => {
     $(id).addEventListener('change', () => { syncPrintKind(); buildSheets(); });
   });
 
@@ -1376,6 +1382,19 @@
         box.appendChild(buildDictationSheet(date, p + 1, numbers.length, digits));
       }
       if ($('print-answers').checked) box.appendChild(buildAnswerSheet({ id: '👂', name: 'Dictado de números' }, keys));
+      return;
+    }
+    if ($('print-kind').value === 'tablas') {
+      fillTablaSelect();
+      const n = Number($('print-tabla').value) || T.current(data.tablas);
+      const keys = [];
+      for (let p = 0; p < pages; p++) {
+        const date = addDays(start, p);
+        const built = buildTablasSheet(n, date, p + 1, C.makeRng(`${date}|tablas|${n}`).next);
+        keys.push({ date, exercises: built.answers });
+        box.appendChild(built.sheet);
+      }
+      if ($('print-answers').checked) box.appendChild(buildAnswerSheet({ id: '✖️', name: `Tabla del ${n}` }, keys));
       return;
     }
     const levelId = $('print-level').value;
@@ -1881,6 +1900,530 @@
     buildSheets();
   });
 
+  /* ---------- Tablas de multiplicar ---------- */
+
+  const T = window.Tablas;
+  let tabla = null;        // la tabla abierta (o la práctica de hoy)
+  let tablaAnswer = null;  // respuesta que se está escribiendo con el teclado
+  let tablaSoroban = null;
+
+  function factClass(f) {
+    if (f.box >= T.MASTER_BOX) return 'is-mastered';
+    if (f.box >= T.OPEN_BOX) return 'is-good';
+    if (f.box > 0 || f.right || f.wrong) return 'is-learning';
+    return '';
+  }
+
+  function masteredCount() {
+    return Object.values(data.tablas.facts).filter(f => f.box >= T.MASTER_BOX).length;
+  }
+
+  function renderTablas() {
+    const st = data.tablas;
+    const cur = T.current(st);
+    const anyStarted = T.ORDER.some(n => T.started(st, n));
+    const doneToday = st.log.some(l => l.date === today());
+    const daily = anyStarted ? T.dailySet(st, today(), 15) : [];
+    let msg;
+    if (!anyStarted) msg = 'Vamos a aprender las tablas de multiplicar, paso a paso. Empezamos por la del 2: ¡la de los dobles!';
+    else if (!T.started(st, cur)) msg = `¡Se abrió la tabla del ${cur}! Primero te explico su truco.`;
+    else if (!doneToday) msg = `Hoy repasamos ${daily.length} resultados: unos 3 minutos. Los que te cuestan salen más seguido.`;
+    else msg = '¡Ya practicaste las tablas hoy! Mira cómo se va llenando tu mapa.';
+    mapi('tablas-bubble', msg);
+
+    const box = $('tablas-today');
+    box.innerHTML = '';
+    if (anyStarted) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'btn btn-primary btn-block btn-xl';
+      go.textContent = `▶ Práctica de hoy (${daily.length})`;
+      go.addEventListener('click', startTablasDaily);
+      box.appendChild(go);
+    }
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = anyStarted ? 'btn btn-soft btn-block' : 'btn btn-primary btn-block btn-xl';
+    const steps = T.tableState(st, cur);
+    next.textContent = !anyStarted ? '▶ Empezar con la tabla del 2'
+      : !steps.lesson ? `👀 Aprender la tabla del ${cur}`
+        : !steps.count || !steps.practice ? `Seguir con la tabla del ${cur}`
+          : `Practicar la tabla del ${cur}`;
+    next.addEventListener('click', () => openTabla(cur));
+    box.appendChild(next);
+
+    $('tablas-count').textContent = `${masteredCount()} de 55 dominados`;
+    renderTablasMap();
+    renderTablasList();
+  }
+
+  // Tabla pitagórica 10 × 10, pintada según lo que recuerda.
+  function renderTablasMap() {
+    const st = data.tablas;
+    const map = $('tablas-map');
+    map.innerHTML = '';
+    map.appendChild(textSpan('×', 'tm-head tm-corner'));
+    for (let c = 1; c <= 10; c++) map.appendChild(textSpan(String(c), 'tm-head'));
+    for (let r = 1; r <= 10; r++) {
+      map.appendChild(textSpan(String(r), 'tm-head'));
+      for (let c = 1; c <= 10; c++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tm-cell ' + factClass(T.state(st, r, c));
+        b.textContent = r * c;
+        b.setAttribute('aria-label', `${r} por ${c}, ${r * c}`);
+        b.addEventListener('click', () => showFact(r, c));
+        map.appendChild(b);
+      }
+    }
+  }
+
+  function showFact(a, b) {
+    const box = $('tablas-fact');
+    box.hidden = false;
+    box.innerHTML = '';
+    box.appendChild(textSpan(`${a} × ${b} = ${a * b}`, 'tf-title'));
+    box.appendChild(tablaVisual({ type: 'array', rows: a, cols: b }));
+    const f = T.state(data.tablas, a, b);
+    box.appendChild(textSpan(f.box >= T.MASTER_BOX ? '¡Dominado!' : f.box >= T.OPEN_BOX ? 'Casi dominado' : f.right || f.wrong ? 'Aprendiendo' : 'Todavía no lo practicas', 'muted'));
+    mapi('tablas-bubble', `${a} × ${b} = ${a * b}: ${a} ${a === 1 ? 'fila' : 'filas'} de ${b}. ${T.hint(a, b)}`, null, `${a} por ${b}, ${a * b}. ${T.hint(a, b)}`);
+  }
+
+  function renderTablasList() {
+    const st = data.tablas;
+    const list = $('tablas-list');
+    list.innerHTML = '';
+    T.ORDER.forEach((n, i) => {
+      const open = T.isOpen(st, n);
+      const prog = T.progress(st, n);
+      const steps = T.tableState(st, n);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tabla-card' + (open ? '' : ' is-locked') + (T.isMastered(st, n) ? ' is-mastered' : '');
+      card.appendChild(textSpan(`×${n}`, 'tabla-num'));
+      const info = document.createElement('span');
+      info.className = 'tabla-info';
+      info.appendChild(textSpan(`Tabla del ${n}`, 'tabla-name'));
+      info.appendChild(textSpan(T.INFO[n].name, 'muted'));
+      let status;
+      if (!open) status = `🔒 Se abre cuando avances en la tabla del ${T.ORDER[i - 1]}`;
+      else if (T.isMastered(st, n)) status = '⭐ ¡Dominada!';
+      else if (!steps.lesson) status = 'Nueva: empieza por la explicación';
+      else status = `${prog.seen} de 10 practicados · ${prog.mastered} dominados`;
+      info.appendChild(textSpan(status, 'tabla-status'));
+      if (open && steps.lesson) {
+        const bar = document.createElement('span');
+        bar.className = 'tabla-bar';
+        const good = document.createElement('span');
+        good.className = 'is-good';
+        good.style.width = `${(prog.open - prog.mastered) * 10}%`;
+        const mastered = document.createElement('span');
+        mastered.className = 'is-mastered';
+        mastered.style.width = `${prog.mastered * 10}%`;
+        const seen = document.createElement('span');
+        seen.className = 'is-seen';
+        seen.style.width = `${(prog.seen - prog.open) * 10}%`;
+        bar.append(mastered, good, seen);
+        info.appendChild(bar);
+      }
+      card.appendChild(info);
+      card.addEventListener('click', () => {
+        if (!open) {
+          mapi('tablas-bubble', `La tabla del ${n} se abre cuando recuerdes 8 resultados de la tabla del ${T.ORDER[i - 1]} en dos días distintos. ¡Vas muy bien!`, 'try');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        openTabla(n);
+      });
+      list.appendChild(card);
+    });
+  }
+
+  // Dibujos: grupos de bolitas, filas, la cuenta de n en n o los que ya sabe.
+  function tablaVisual(v) {
+    const box = document.createElement('div');
+    box.className = 'tv';
+    if (v.type === 'groups') {
+      const groups = document.createElement('div');
+      groups.className = 'tv-groups';
+      for (let g = 0; g < v.groups; g++) {
+        const group = document.createElement('span');
+        group.className = 'tv-group' + (v.size > 5 ? ' wide' : '');
+        for (let d = 0; d < v.size; d++) group.appendChild(textSpan('', 'tv-dot'));
+        groups.appendChild(group);
+      }
+      box.appendChild(groups);
+      if (v.sum) box.appendChild(textSpan(Array(v.groups).fill(v.size).join(' + ') + ` = ${v.groups * v.size}`, 'tv-caption soft'));
+      box.appendChild(textSpan(`${v.groups} × ${v.size} = ${v.groups * v.size}`, 'tv-caption'));
+    } else if (v.type === 'array') {
+      const grid = document.createElement('div');
+      grid.className = 'tv-array';
+      grid.style.gridTemplateColumns = `repeat(${v.cols}, 1fr)`;
+      for (let k = 0; k < v.rows * v.cols; k++) grid.appendChild(textSpan('', 'tv-dot'));
+      box.appendChild(grid);
+      box.appendChild(textSpan(`${v.rows} × ${v.cols} = ${v.rows * v.cols}`, 'tv-caption'));
+    } else if (v.type === 'skip') {
+      const row = document.createElement('div');
+      row.className = 'tv-skip';
+      for (let k = 1; k <= 10; k++) row.appendChild(textSpan(String(v.n * k), 'tv-chip'));
+      box.appendChild(row);
+      box.appendChild(textSpan(`+${v.n} cada vez`, 'tv-caption soft'));
+    } else if (v.type === 'known') {
+      const row = document.createElement('div');
+      row.className = 'tv-skip';
+      v.facts.forEach(([a, b]) => row.appendChild(textSpan(`${a} × ${b} = ${a * b}`, 'tv-chip is-known')));
+      box.appendChild(row);
+    }
+    return box;
+  }
+
+  function openTabla(n) {
+    stopTabla();
+    tabla = { mode: 'tabla', n };
+    show('tabla');
+    $('tabla-title').textContent = `✖️ Tabla del ${n}`;
+    $('tabla-phases').hidden = false;
+    updateTablaVoice();
+    const steps = T.tableState(data.tablas, n);
+    if (!steps.lesson) tablaLesson();
+    else if (!steps.count) tablaCount();
+    else tablaPractice();
+  }
+
+  function startTablasDaily() {
+    stopTabla();
+    tabla = { mode: 'hoy' };
+    show('tabla');
+    $('tabla-title').textContent = '✖️ Práctica de hoy';
+    $('tabla-phases').hidden = true;
+    updateTablaVoice();
+    mapi('tabla-bubble', 'Repasemos. Escribe el resultado; si no lo recuerdas, te doy una pista.');
+    runFacts(T.dailySet(data.tablas, today(), 15));
+  }
+
+  function stopTabla() {
+    if (tabla && tabla.timer) clearTimeout(tabla.timer);
+    tabla = null;
+    tablaAnswer = null;
+    tablaSoroban = null;
+    $('tabla-keypad').hidden = true;
+  }
+
+  function setTablaStep(step) {
+    const order = ['lesson', 'count', 'practice'];
+    const done = T.tableState(data.tablas, tabla.n);
+    document.querySelectorAll('#tabla-phases li').forEach(li => {
+      const s = li.dataset.step;
+      li.className = s === step ? 'is-current' : done[s] ? 'is-done' : '';
+      li.classList.toggle('is-link', s !== step && (done[s] || order.indexOf(s) < order.indexOf(step)));
+    });
+    $('tabla-status').textContent = '';
+    $('tabla-keypad').hidden = true;
+    tablaAnswer = null;
+  }
+
+  // Tocar un paso ya hecho lo repite.
+  $('tabla-phases').addEventListener('click', e => {
+    const li = e.target.closest('li.is-link');
+    if (!li || !tabla || tabla.mode !== 'tabla') return;
+    ({ lesson: tablaLesson, count: tablaCount, practice: tablaPractice })[li.dataset.step]();
+  });
+
+  function tablaButton(text, cls, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ' + cls;
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // 1. Entiende: tarjetas con dibujos, una por una.
+  function tablaLesson() {
+    setTablaStep('lesson');
+    const cards = T.lesson(data.tablas, tabla.n);
+    let k = 0;
+    const draw = () => {
+      const card = cards[k];
+      const board = $('tabla-board');
+      board.innerHTML = '';
+      board.appendChild(tablaVisual(card.visual));
+      const row = document.createElement('div');
+      row.className = 'row center';
+      if (k > 0) row.appendChild(tablaButton('◀', 'btn-soft', () => { k--; draw(); }));
+      const last = k === cards.length - 1;
+      row.appendChild(tablaButton(last ? '¡Entendido! ▶' : 'Siguiente ▶', 'btn-primary btn-xl', () => {
+        if (!last) { k++; draw(); return; }
+        const ts = data.tablas.tables[tabla.n] = Object.assign({}, data.tablas.tables[tabla.n]);
+        ts.lesson = ts.lesson || today();
+        save();
+        tablaCount();
+      }));
+      board.appendChild(row);
+      $('tabla-status').textContent = `${k + 1} de ${cards.length}`;
+      mapi('tabla-bubble', card.text);
+    };
+    draw();
+  }
+
+  // 2. Cuenta: decir la tabla en orden, de n en n, viendo el número en el ábaco.
+  function tablaCount() {
+    setTablaStep('count');
+    const n = tabla.n;
+    const board = $('tabla-board');
+    board.innerHTML = '';
+    const chips = document.createElement('div');
+    chips.className = 'tv-skip tabla-chips';
+    board.appendChild(chips);
+    const holder = document.createElement('div');
+    holder.className = 'exercise-abacus tabla-abacus';
+    board.appendChild(holder);
+    tablaSoroban = new window.Soroban(holder, { rods: 3, value: 0, interactive: false, animate: true, showLabels: false });
+    const prompt = document.createElement('p');
+    prompt.className = 'tv-fact';
+    board.appendChild(prompt);
+    let k = 1;
+    const ask = () => {
+      $('tabla-status').textContent = `${k} de 10`;
+      prompt.textContent = `${n} × ${k} =`;
+      mapi('tabla-bubble', k === 1 ? `Vamos a decir la tabla del ${n}. ${n} × 1 es un grupo de ${n}.` : `Al ${n * (k - 1)} súmale ${n}. ¿Cuánto es ${n} × ${k}?`, null, k === 1 ? undefined : `¿${n} por ${k}?`);
+      askTablaNumber(prompt).then(text => {
+        if (!tabla) return;
+        const ok = Number(text) === n * k;
+        const chip = textSpan(String(n * k), 'tv-chip' + (ok ? '' : ' is-fixed'));
+        chips.appendChild(chip);
+        tablaSoroban.setValue(n * k);
+        if (ok) { soundOk(); mapi('tabla-bubble', `¡Sí! ${n} × ${k} = ${n * k}.`, 'ok', `${n} por ${k}, ${n * k}`); } else { soundTry(); mapi('tabla-bubble', `Casi: ${n * (k - 1)} + ${n} = ${n * k}. ${n} × ${k} = ${n * k}.`, 'try', `${n} por ${k}, ${n * k}`); }
+        k++;
+        tabla.timer = setTimeout(() => {
+          if (!tabla) return;
+          if (k <= 10) { ask(); return; }
+          const ts = data.tablas.tables[n] = Object.assign({}, data.tablas.tables[n]);
+          ts.count = ts.count || today();
+          save();
+          prompt.textContent = `¡La tabla del ${n} completa!`;
+          mapi('tabla-bubble', `¡Dijiste toda la tabla del ${n}! Ahora, a practicar salteado y de memoria.`, 'ok');
+          soundWin();
+          const row = document.createElement('div');
+          row.className = 'row center';
+          row.appendChild(tablaButton('Siguiente: practicar ▶', 'btn-primary btn-xl', tablaPractice));
+          board.appendChild(row);
+        }, ok ? 1100 : 2200);
+      });
+    };
+    ask();
+  }
+
+  // 3. Practica: los resultados de la tabla salteados (y 2 de repaso).
+  function tablaPractice() {
+    setTablaStep('practice');
+    mapi('tabla-bubble', 'Ahora salteados y de memoria. Si no lo recuerdas, piensa en el truco de la tabla.');
+    runFacts(T.tableSet(data.tablas, tabla.n));
+  }
+
+  function askTablaNumber(anchor) {
+    return new Promise(resolve => {
+      const boxes = document.createElement('span');
+      boxes.className = 'answer-boxes';
+      for (let i = 0; i < 3; i++) boxes.appendChild(textSpan('', 'answer-box'));
+      anchor.appendChild(document.createTextNode(' '));
+      anchor.appendChild(boxes);
+      $('tabla-keypad').hidden = false;
+      tablaAnswer = { text: '', len: 3, boxes, resolve };
+    });
+  }
+
+  function tablaKey(key) {
+    const a = tablaAnswer;
+    if (!a) return;
+    if (key === 'Enter') {
+      if (!a.text) return;
+      tablaAnswer = null;
+      $('tabla-keypad').hidden = true;
+      a.resolve(a.text);
+      return;
+    }
+    if (key === 'Backspace') a.text = a.text.slice(0, -1);
+    else if (/^[0-9]$/.test(key) && a.text.length < a.len) a.text += key;
+    [...a.boxes.children].forEach((box, i) => { box.textContent = a.text[i] || ''; });
+  }
+
+  $('tabla-keypad').addEventListener('click', e => {
+    const b = e.target.closest('[data-key]');
+    if (b) tablaKey(b.dataset.key);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (currentView !== 'tabla' || e.target.closest('input, select, textarea')) return;
+    if (/^[0-9]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter') {
+      e.preventDefault();
+      tablaKey(e.key);
+    }
+  });
+
+  // Ronda de resultados (práctica de una tabla o de hoy). Si falla uno, sale otra vez al final.
+  function runFacts(items) {
+    Object.assign(tabla, { items: items.slice(), i: 0, total: items.length, first: 0, fast: 0, repeated: new Set(), start: Date.now(), before: T.ORDER.filter(n => T.isOpen(data.tablas, n)), masteredBefore: masteredCount(), badgesBefore: new Set(wonBadges().map(b => b.id)) });
+    nextFact();
+  }
+
+  function nextFact() {
+    if (!tabla) return;
+    if (tabla.i >= tabla.items.length) { finishFacts(); return; }
+    const [a, b] = tabla.items[tabla.i];
+    const retry = tabla.i >= tabla.total;
+    $('tabla-status').textContent = retry ? 'Otra vez' : `${tabla.i + 1} de ${tabla.total}`;
+    const board = $('tabla-board');
+    board.innerHTML = '';
+    const prompt = document.createElement('p');
+    prompt.className = 'tv-fact big';
+    prompt.textContent = `${a} × ${b} =`;
+    board.appendChild(prompt);
+    if (tabla.i > 0 && !retry) say(`${a} por ${b}`);
+    const t0 = Date.now();
+    askTablaNumber(prompt).then(text => {
+      if (!tabla) return;
+      const ok = Number(text) === a * b;
+      const secs = (Date.now() - t0) / 1000;
+      const fast = secs <= T.FAST_SECONDS;
+      if (!retry) {
+        T.answer(data.tablas, a, b, ok, fast, today());
+        if (ok) tabla.first++;
+        if (ok && fast) tabla.fast++;
+      }
+      prompt.textContent = `${a} × ${b} = `;
+      const result = textSpan(String(a * b), ok ? 'tv-ok' : 'tv-fix');
+      prompt.appendChild(result);
+      if (ok) {
+        soundOk();
+        mapi('tabla-bubble', fast ? `¡Sí! ${a} × ${b} = ${a * b}. ⚡` : `¡Sí! ${a} × ${b} = ${a * b}.`, 'ok', `${a} por ${b}, ${a * b}`);
+        tabla.i++;
+        tabla.timer = setTimeout(nextFact, 900);
+        return;
+      }
+      soundTry();
+      mapi('tabla-bubble', `Es ${a * b}. ${T.hint(a, b)}`, 'try', `${a} por ${b}, ${a * b}. ${T.hint(a, b)}`);
+      const k = T.key(a, b);
+      if (!retry && !tabla.repeated.has(k)) { tabla.repeated.add(k); tabla.items.push([a, b]); }
+      tabla.i++;
+      const row = document.createElement('div');
+      row.className = 'row center';
+      row.appendChild(tablaButton('Entendido ▶', 'btn-primary btn-xl', nextFact));
+      board.appendChild(row);
+    });
+  }
+
+  function finishFacts() {
+    const t = tabla;
+    const seconds = Math.max(1, Math.round((Date.now() - t.start) / 1000));
+    const ratio = t.first / t.total;
+    const stars = ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : 1;
+    if (t.mode === 'tabla') {
+      const ts = data.tablas.tables[t.n] = Object.assign({}, data.tablas.tables[t.n]);
+      ts.practice = today();
+    }
+    data.tablas.log = data.tablas.log.concat({ date: today(), kind: t.mode, table: t.n || null, correct: t.first, total: t.total, seconds }).slice(-300);
+    data.stars = (data.stars || 0) + stars;
+    save();
+    const opened = T.ORDER.filter(n => T.isOpen(data.tablas, n) && !t.before.includes(n));
+    const newMastered = masteredCount() - t.masteredBefore;
+    const fresh = wonBadges().filter(b => !t.badgesBefore.has(b.id));
+    $('tabla-status').textContent = '';
+    $('tabla-keypad').hidden = true;
+    const board = $('tabla-board');
+    board.innerHTML = '';
+    board.appendChild(textSpan('⭐'.repeat(stars) + '☆'.repeat(3 - stars), 'stars'));
+    board.appendChild(textSpan(`Acertaste ${t.first} de ${t.total} a la primera · ${t.fast} rapidísimos ⚡`, 'game-result-text'));
+    if (newMastered > 0) board.appendChild(textSpan(`🟩 ¡${newMastered} ${newMastered === 1 ? 'resultado nuevo dominado' : 'resultados nuevos dominados'}!`, 'game-goal is-ok'));
+    if (opened.length) board.appendChild(textSpan(`🔓 ¡Se abrió la tabla del ${opened[0]}!`, 'game-level-change'));
+    const badges = document.createElement('div');
+    badges.className = 'new-badges';
+    fresh.forEach(b => badges.appendChild(badgeCard(b, true, '¡Nueva medalla!')));
+    board.appendChild(badges);
+    const row = document.createElement('div');
+    row.className = 'row center';
+    row.appendChild(tablaButton('↺ Otra vez', 'btn-primary btn-xl', () => {
+      if (t.mode === 'hoy') startTablasDaily(); else { tabla = { mode: 'tabla', n: t.n }; tablaPractice(); }
+    }));
+    row.appendChild(tablaButton('Ver mi mapa', 'btn-soft', () => show('tablas')));
+    board.appendChild(row);
+    const title = stars === 3 ? '¡Increíble!' : stars === 2 ? '¡Muy bien!' : '¡Buen trabajo!';
+    const extra = opened.length ? ` ¡Se abrió la tabla del ${opened[0]}!` : t.mode === 'tabla' && T.progress(data.tablas, t.n).open < T.OPEN_COUNT
+      ? ' Mañana repasamos otra vez: así se queda en la memoria.' : '';
+    mapi('tabla-bubble', `${title} Acertaste ${t.first} de ${t.total}.${extra}` + (fresh.length ? ` ¡Ganaste la medalla ${fresh[0].name}!` : ''), stars >= 2 ? 'ok' : null);
+    soundWin();
+    confetti(opened.length ? 80 : stars === 3 ? 50 : 20);
+    tabla = { mode: t.mode, n: t.n };
+  }
+
+  function updateTablaVoice() {
+    $('tabla-voice').classList.toggle('is-off', !data.settings.voice);
+  }
+  $('tabla-voice').addEventListener('click', () => {
+    data.settings.voice = !data.settings.voice;
+    save();
+    updateTablaVoice();
+    if (data.settings.voice) say($('tabla-bubble').textContent); else hush();
+  });
+  $('tabla-exit').addEventListener('click', () => show('tablas'));
+
+  // Hoja de tablas: la tabla en orden para completar y 20 salteados de repaso.
+  function buildTablasSheet(n, date, page, rng) {
+    const parts = T.sheet(data.tablas, n, rng);
+    const sheet = document.createElement('article');
+    sheet.className = 'sheet';
+    sheet.appendChild(sheetHeader('✖️', `Tabla del ${n} · ${T.INFO[n].name}`, date, `hoja ${page}`));
+    const fact = ([a, b], i) => {
+      const item = document.createElement('div');
+      item.className = 'tabla-sheet-item';
+      item.appendChild(textSpan(`(${i})`, 'sheet-num'));
+      item.appendChild(textSpan(`${a} × ${b} =`, 'tabla-sheet-op'));
+      item.appendChild(textSpan('', 'sheet-blank'));
+      return item;
+    };
+    const p1 = document.createElement('p');
+    p1.className = 'sheet-instruction';
+    p1.textContent = `◆ Completa la tabla del ${n}, en orden:`;
+    sheet.appendChild(p1);
+    const g1 = document.createElement('div');
+    g1.className = 'tabla-sheet-grid cols-2';
+    parts.ordered.forEach((f, i) => g1.appendChild(fact(f, i + 1)));
+    sheet.appendChild(g1);
+    const p2 = document.createElement('p');
+    p2.className = 'sheet-instruction';
+    p2.textContent = '◆ Ahora salteados, de memoria:';
+    sheet.appendChild(p2);
+    const g2 = document.createElement('div');
+    g2.className = 'tabla-sheet-grid cols-4';
+    parts.mixed.forEach((f, i) => g2.appendChild(fact(f, i + 11)));
+    sheet.appendChild(g2);
+    const foot = document.createElement('footer');
+    foot.className = 'sheet-foot';
+    foot.textContent = 'Aciertos: ______ / 30      ·      Tiempo: ______      ·      Mi Ábaco';
+    sheet.appendChild(foot);
+    return { sheet, answers: parts.ordered.concat(parts.mixed).map(([a, b]) => ({ answer: a * b })) };
+  }
+
+  function fillTablaSelect() {
+    const sel = $('print-tabla');
+    if (sel.options.length) return;
+    T.ORDER.forEach(n => {
+      const o = document.createElement('option');
+      o.value = String(n);
+      o.textContent = `Tabla del ${n} · ${T.INFO[n].name}`;
+      sel.appendChild(o);
+    });
+  }
+
+  $('tile-tablas').addEventListener('click', () => {
+    show('print');
+    fillTablaSelect();
+    $('print-tabla').value = String(T.current(data.tablas));
+    $('print-kind').value = 'tablas';
+    syncPrintKind();
+    buildSheets();
+  });
+
   /* ---------- Juegos de concentración ---------- */
 
   let stopCurrentGame = null;
@@ -2186,6 +2729,10 @@
       { id: 'estrellas50', icon: '🌟', name: '50 estrellas', desc: 'Juntar 50 estrellas', won: d => (d.stars || 0) >= 50 },
       { id: 'dictado1', icon: '👂', name: 'Buen oído', desc: 'Terminar un dictado de números', won: d => (d.dictations || []).length >= 1 },
       { id: 'dictado10', icon: '✍️', name: 'Mano firme', desc: 'Terminar 10 dictados', won: d => (d.dictations || []).length >= 10 },
+      { id: 'tabla1', icon: '✖️', name: 'Primera tabla', desc: 'Dominar una tabla de multiplicar', won: d => T.ORDER.some(n => T.isMastered(d.tablas, n)) },
+      { id: 'datos25', icon: '🟩', name: '25 resultados', desc: 'Dominar 25 resultados del mapa de las tablas', won: d => Object.values(d.tablas.facts).filter(f => f.box >= T.MASTER_BOX).length >= 25 },
+      { id: 'tablas3', icon: '🎯', name: '2, 5 y 10', desc: 'Dominar las tablas del 2, el 5 y el 10', won: d => [2, 5, 10].every(n => T.isMastered(d.tablas, n)) },
+      { id: 'tablas9', icon: '🏆', name: 'Todas las tablas', desc: 'Dominar todas las tablas del 2 al 10', won: d => T.ORDER.every(n => T.isMastered(d.tablas, n)) },
       { id: 'juego1', icon: '🎮', name: 'A jugar', desc: 'Terminar un juego', won: d => (d.games.log || []).length >= 1 },
       { id: 'poner', icon: '✋', name: 'Dedos rápidos', desc: 'Cumplir la meta de «Pon el número»', won: d => Object.entries(d.games.poner.best).some(([l, s]) => s <= J.PONER_GOAL[l]) },
       { id: 'escucha4', icon: '🎧', name: 'Oído de soroban', desc: 'Acertar una cuenta dictada de 4 números', won: d => (d.games.escucha.best[4] || 0) >= 1 },
@@ -2266,6 +2813,12 @@
     $('dictation-progress').textContent = dl.length
       ? `Dictados: ${(data.dictations || []).length} en total · últimos: ${dl.map(d => `${d.correct}/${d.total}`).join(', ')} · hoy toca ${dictationRangeText(dictationDigits())}.`
       : `Dictados: todavía ninguno · toca ${dictationRangeText(dictationDigits())}.`;
+    const tst = data.tablas;
+    const tMastered = T.ORDER.filter(n => T.isMastered(tst, n));
+    const tLearning = T.ORDER.filter(n => T.started(tst, n) && !T.isMastered(tst, n));
+    $('tablas-progress').textContent = T.ORDER.some(n => T.started(tst, n))
+      ? `Tablas · dominadas: ${tMastered.length ? tMastered.join(', ') : 'ninguna todavía'} · aprendiendo: ${tLearning.map(n => `${n} (${T.progress(tst, n).mastered}/10)`).join(', ') || '—'} · ${masteredCount()} de 55 resultados dominados. Un resultado se domina al responderlo bien y rápido en 4 días distintos; la tabla siguiente se abre cuando la anterior tiene 8 resultados recordados en 2 días.`
+      : `Tablas · todavía no empieza. Se aprenden en este orden: ${T.ORDER.join(', ')}.`;
     $('games-progress').textContent = 'Juegos · ' + J.GAMES.map(g => {
       if (!gameOpen(g)) return `${g.name}: se abre en ${g.from}`;
       const st = data.games[g.id];

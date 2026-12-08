@@ -213,14 +213,38 @@ Lo que más le funcionó fue alternar entre el ábaco real y el celular. Por eso
 - **Niveles:** el avance es el mismo de los otros juegos: sube solo con dominio en dos días distintos y baja si hay tres partidas muy difíciles.
 - **En la app:** los juegos se ven agrupados en «Con tu ábaco» y «Atención y memoria». Los que aún no se abren muestran desde qué nivel de la ruta se juegan. Hay tres medallas nuevas: «Dedos rápidos», «Oído de soroban» y «Vista de soroban».
 
-## 11. Ideas para siguientes versiones
+## 11. Tablas de multiplicar
+
+Una sección nueva en Mi Ábaco para que aprenda las tablas. Las guías de enseñanza coinciden en lo esencial:
+- **Primero entender, después memorizar.** Antes de practicar, la multiplicación se presenta como grupos iguales y como filas de bolitas, y se muestra que el orden no cambia el resultado (3 × 2 = 2 × 3).
+- **Empezar por las tablas «base».** Las guías empiezan por las tablas del 2, el 5 y el 10, que se aprenden contando de 2 en 2, de 5 en 5 y de 10 en 10. Las demás salen de ellas: el 4 es el doble del 2, el 3 es el doble y un grupo más, el 9 es el 10 menos un grupo. Con la propiedad conmutativa, al llegar a las del 6, 7 y 8 quedan muy pocos resultados nuevos.
+- **Práctica corta y frecuente, de memoria.** Las intervenciones que trabajan la fluidez en datos básicos mejoran el cálculo. La práctica con tiempo sirve para saber si el resultado ya se recuerda o todavía se cuenta. Hay menos investigación sobre cómo se desarrolla la fluidez en multiplicación que en suma.
+
+**Cómo quedó:**
+- **Orden:** 2, 10, 5, 3, 4, 9, 6, 7 y 8. Cada tabla tiene su truco, y la lección de cada tabla nueva le muestra los resultados que ya sabe por las anteriores («¡Ya sabes 10 × 2 = 2 × 10!»).
+- **Tres pasos por tabla, como la ruta:**
+  - **Entiende:** tarjetas con bolitas en grupos y en filas.
+  - **Cuenta:** la tabla en orden, de n en n, con el resultado en el ábaco.
+  - **Practica:** los resultados salteados.
+- **Una caja de repaso por resultado** (como las tarjetas de Leitner):
+  - sube cuando lo responde bien en 6 segundos o menos, como máximo una vez por día;
+  - si se equivoca, baja a la caja 1;
+  - cuanto más alta la caja, más días pasan antes de volver a preguntarlo (0, 0, 1, 2, 4 y 7 días).
+- **Se domina** en la caja 4: recordado en 4 días distintos. La tabla siguiente se abre con 8 resultados recordados en 2 días, así que no se avanza en una sola tarde.
+- **Si falla,** Mapi da una pista con lo que ya sabe («9 × 7 es 7 × 10 menos 7: 70 − 7 = 63») y el resultado vuelve a salir al final de la ronda.
+- **Práctica de hoy:** 15 resultados de las tablas que ya empezó, primero los que tocan repasar y los más débiles. Cuenta para la racha.
+- **Mapa de las tablas:** la tabla del 1 al 10 se colorea según lo que recuerda. Es el progreso visible: «18 de 55 resultados dominados».
+- **Hojas imprimibles:** la tabla en orden para completar y 20 resultados salteados de las tablas ya empezadas, con hoja de respuestas.
+- **Medallas:** primera tabla, 25 resultados, 2-5-10 y todas las tablas.
+
+## 12. Ideas para siguientes versiones
 
 - **Evaluación inicial** al estilo Smartick o la «recomendación» de Supercerebros, para elegir el nivel de inicio automáticamente.
 - **Adaptación dentro de la sesión**: si falla dos seguidos, intercalar un ejercicio del nivel anterior.
 - **Recordatorio diario** («¡Hora del ábaco!»), empaquetando la app con Capacitor.
 - **Varios perfiles**, por ejemplo para hermanos.
 - **Sincronizar el progreso** entre dispositivos (hoy se guarda en el navegador y se pasa con exportar e importar).
-- **Multiplicación y división** en el soroban.
+- **Multiplicación en el soroban**, una vez dominadas las tablas, y división.
 - **Mapi que se viste:** gastar las estrellas en accesorios para Mapi, como el Mundo Virtual de Smartick.
 
 ## Fuentes
@@ -228,4 +252,5 @@ Lo que más le funcionó fue alternar entre el ábaco real y el celular. Por eso
 - Smartick: [El Espectador](https://www.elespectador.com/actualidad/quince-minutos-diarios-para-aprender-matematicas-con-el-metodo-online-smartick-article/), [BioBioChile](https://www.biobiochile.cl/especial/e-learning/noticias/2020/11/13/smartick-la-plataforma-que-ayuda-a-los-ninos-a-reforzar-matematicas.shtml), [Colombia.com](https://www.colombia.com/tecnologia/aplicaciones/sdi/165664/smartick-el-secreto-contra-los-malos-resultados-en-matematicas-para-ninos), [Educación 3.0](https://www.educaciontrespuntocero.com/experiencias/smartick/)
 - Kumon: la hoja de ejemplo compartida (niveles 4A y B) y el funcionamiento público del método.
 - Smartick (app y recompensas): [smartick.com](https://www.smartick.com/), [¿Qué es el Mundo Virtual?](https://support.smartickmethod.com/en/articles/615497-what-is-the-virtual-world)
+- Tablas de multiplicar: [NCTM, estrategias para los datos de multiplicar](https://nctm.confex.com/nctm/2014AM/webprogram/Handout/Session21861/NCTM_Mult%20Fact%20Strategy%20Handout_617.pdf), [TERC Investigations, aprender los datos de multiplicar](https://invcourse.terc.edu/inv3/documents/s4/PDF_4.2.4_Reading_Learning_Multiplication_Facts.pdf), [TERC, notas para el docente](https://investigations.terc.edu/wp-content/uploads/2018/02/3U1_LearningMultFactsTN.pdf), [Education Week, qué es la fluidez en datos matemáticos](https://edweek.org/teaching-learning/what-is-math-fact-fluency-and-how-does-it-develop/2023/05), [metaanálisis de intervenciones de fluidez (UC Riverside)](https://escholarship.org/content/qt03m529ts/qt03m529ts.pdf).
 - Soroban: [video de referencia](https://youtu.be/0tN_roxCV3A) y [Supercerebros Play – Soroban desde cero](https://supercerebros.org/play/routes/soroban-desde-cero).

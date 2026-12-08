@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Mi Ábaco">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="css/app.css?v=12">
+  <link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
   <!-- Mapi, la mascota: un mapache dibujado en SVG que se reutiliza en toda la app -->
@@ -89,6 +89,15 @@
         <button class="btn btn-soft" id="dictation-start" type="button">Empezar</button>
       </div>
 
+      <div class="card activity-card">
+        <span class="activity-icon tablas-icon" aria-hidden="true">✖️</span>
+        <div class="activity-text">
+          <h3>Tablas de multiplicar</h3>
+          <p class="muted">Aprende las tablas paso a paso: con bolitas, trucos y un repaso corto cada día.</p>
+        </div>
+        <button class="btn btn-soft" data-go="tablas" type="button">Ir</button>
+      </div>
+
       <div class="card week-card">
         <div class="week-head">
           <h3>Esta semana</h3>
@@ -108,6 +117,62 @@
         <span class="link-icon" aria-hidden="true">📖</span>
         <span><b>Mi Lectura</b><br><span class="muted">La otra app: lectura diaria con Lino, ojos rápidos y memoria.</span></span>
       </a>
+    </section>
+
+    <!-- Tablas de multiplicar -->
+    <section class="view" id="view-tablas" hidden>
+      <div class="view-head"><h1>Tablas de multiplicar</h1></div>
+      <div class="card">
+        <div class="guide">
+          <svg class="mascot" viewBox="0 0 120 120" aria-hidden="true"><use href="#mapi"/></svg>
+          <p class="bubble" id="tablas-bubble"></p>
+        </div>
+        <div id="tablas-today"></div>
+      </div>
+      <div class="card">
+        <div class="week-head">
+          <h2>Mi mapa de las tablas</h2>
+          <span class="muted" id="tablas-count"></span>
+        </div>
+        <p class="muted">Cada casilla es un resultado. Se pinta cuando lo recuerdas varios días: amarillo, aprendiendo; verde claro, casi; verde, ¡dominado! Toca una casilla para verla con bolitas.</p>
+        <div class="tablas-map" id="tablas-map"></div>
+        <div class="tablas-fact" id="tablas-fact" hidden></div>
+      </div>
+      <div class="map-head"><h2>Las tablas, en orden</h2></div>
+      <div class="tablas-list" id="tablas-list"></div>
+    </section>
+
+    <section class="view session" id="view-tabla" hidden>
+      <div class="session-bar">
+        <button class="icon-btn" id="tabla-exit" type="button" aria-label="Salir">✕</button>
+        <h2 class="game-title" id="tabla-title"></h2>
+        <span class="chip-stat" id="tabla-status"></span>
+        <button class="icon-btn" id="tabla-voice" type="button" aria-label="Voz">🔊</button>
+      </div>
+      <div class="session-main">
+        <div class="stage">
+          <ol class="phases" id="tabla-phases" aria-label="Pasos de la tabla">
+            <li data-step="lesson"><span>1</span> Entiende</li>
+            <li data-step="count"><span>2</span> Cuenta</li>
+            <li data-step="practice"><span>3</span> Practica</li>
+          </ol>
+          <div class="guide">
+            <svg class="mascot" viewBox="0 0 120 120" aria-hidden="true"><use href="#mapi"/></svg>
+            <p class="bubble" id="tabla-bubble" role="status" aria-live="polite"></p>
+          </div>
+          <div class="stage-body" id="tabla-board"></div>
+        </div>
+        <div class="side">
+          <div class="keypad" id="tabla-keypad" hidden>
+            <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+            <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+            <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+            <button type="button" data-key="Backspace" class="key-soft" aria-label="Borrar">⌫</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="Enter" class="key-ok" aria-label="Comprobar">✓</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Juegos: con el ábaco físico y de concentración -->
@@ -384,11 +449,13 @@
               <option value="nivel">Ejercicios del nivel</option>
               <option value="caligrafia">Caligrafía de números</option>
               <option value="dictado">Dictado de números</option>
+              <option value="tablas">Tablas de multiplicar</option>
             </select>
           </label>
+          <label data-kind="tablas" hidden>Tabla <select id="print-tabla"></select></label>
           <label data-kind="nivel">Nivel <select id="print-level"></select></label>
-          <label data-kind="nivel dictado">Desde el día <input type="date" id="print-start"></label>
-          <label data-kind="nivel dictado">Hojas (1 por día) <input type="number" id="print-pages" min="1" max="14" value="5"></label>
+          <label data-kind="nivel dictado tablas">Desde el día <input type="date" id="print-start"></label>
+          <label data-kind="nivel dictado tablas">Hojas (1 por día) <input type="number" id="print-pages" min="1" max="14" value="5"></label>
           <label data-kind="caligrafia" hidden>Número
             <select id="print-digit">
               <option value="all">Todos (0 al 9)</option>
@@ -397,9 +464,10 @@
             </select>
           </label>
         </div>
-        <label class="check" data-kind="nivel dictado"><input type="checkbox" id="print-answers" checked> Incluir hoja de respuestas</label>
+        <label class="check" data-kind="nivel dictado tablas"><input type="checkbox" id="print-answers" checked> Incluir hoja de respuestas</label>
         <label class="check" data-kind="nivel"><input type="checkbox" id="print-warmup" checked> Empezar cada hoja con una fila de caligrafía</label>
         <p class="muted" data-kind="nivel">Imprime solo niveles cuya lección ya vio en la app. La hoja de cada día tiene los mismos ejercicios que la sesión en pantalla de ese día.</p>
+        <p class="muted" data-kind="tablas" hidden>Cada hoja tiene la tabla en orden para completar y 20 resultados salteados de las tablas que ya empezó.</p>
         <p class="muted" data-kind="dictado" hidden>La hoja solo tiene casillas: los números los dice Mapi en «Dictado de números». La hoja de respuestas tiene los números de cada día.</p>
         <div class="row">
           <button class="btn btn-primary" id="print-go" type="button">🖨️ Imprimir</button>
@@ -428,6 +496,7 @@
             <button class="btn btn-primary" data-go="print" type="button">🖨️ Hojas del nivel</button>
             <button class="btn btn-soft" id="tile-caligrafia" type="button">✏️ Hojas de caligrafía</button>
             <button class="btn btn-soft" id="tile-dictado" type="button">👂 Hojas de dictado</button>
+            <button class="btn btn-soft" id="tile-tablas" type="button">✖️ Hojas de tablas</button>
           </div>
         </div>
 
@@ -438,6 +507,7 @@
           <p class="muted" id="level-progress"></p>
           <p class="muted" id="games-progress"></p>
           <p class="muted" id="dictation-progress"></p>
+          <p class="muted" id="tablas-progress"></p>
           <p class="suggestion" id="level-suggestion" hidden></p>
         </div>
 
@@ -534,16 +604,18 @@
   <!-- Barra inferior: solo cuatro lugares, sin atajos que salten la lección -->
   <nav class="tabbar" id="tabbar" aria-label="Secciones">
     <button type="button" data-go="home" data-tab="home"><span aria-hidden="true">🗺️</span>Camino</button>
+    <button type="button" data-go="tablas" data-tab="tablas"><span aria-hidden="true">✖️</span>Tablas</button>
     <button type="button" data-go="games" data-tab="games"><span aria-hidden="true">🎮</span>Juegos</button>
     <button type="button" data-go="awards" data-tab="awards"><span aria-hidden="true">🏅</span>Logros</button>
     <button type="button" data-go="abacus" data-tab="abacus"><span aria-hidden="true">🧮</span>Ábaco</button>
     <button type="button" data-go="parents" data-tab="parents"><span aria-hidden="true">👨‍👩‍👧</span>Padres</button>
   </nav>
 
-  <script src="js/curriculum.js?v=12"></script>
-  <script src="js/soroban.js?v=12"></script>
-  <script src="js/caligrafia.js?v=12"></script>
-  <script src="js/juegos.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/curriculum.js?v=13"></script>
+  <script src="js/soroban.js?v=13"></script>
+  <script src="js/caligrafia.js?v=13"></script>
+  <script src="js/juegos.js?v=13"></script>
+  <script src="js/tablas.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>

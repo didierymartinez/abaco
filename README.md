@@ -17,13 +17,21 @@ Todo es **evolutivo**. La ruta empieza por conocer el ábaco y contar, y cada ni
 2. **🤝 Juntos:** ella hace 3 ejercicios en su ábaco siguiendo cada paso con Mapi.
 3. **⭐ Tú:** practica sin ayuda. Solo esta parte cuenta para subir de nivel.
 
-La app tiene cinco secciones en la barra inferior:
+La app tiene seis secciones en la barra inferior:
 
 - 🗺️ **Camino (inicio):**
   - La tarjeta «Continuar» muestra el nivel actual y el estado de sus tres pasos. La lección siempre va antes de practicar.
   - Debajo está el mapa de la ruta: niveles superados con ✓ y estrellas, el nivel actual resaltado y los siguientes bloqueados.
   - También muestra la racha de la semana. Cuando ya vio la lección, puede hacer la práctica en papel con cronómetro y corrección.
   - **✏️ Dictado de números:** Mapi dice 12 números y ella los escribe con lápiz en la hoja de dictado, cada uno en su casilla. Al final compara con la lista y marca los que estén mal. Los números siguen la ruta: del 0 al 9 mientras aprende las unidades, hasta el 99 desde las decenas y hasta el 999 desde las centenas. El dictado también cuenta para la racha y abre los juegos.
+- ✖️ **Tablas de multiplicar:** se aprenden en orden evolutivo: 2, 10 y 5 (las que se cuentan fácil), luego 3, 4 y 9 (que salen de las anteriores) y al final 6, 7 y 8. Cada tabla tiene tres pasos:
+  1. **👀 Entiende:** qué es multiplicar, con bolitas en grupos y en filas (3 × 2 son 3 grupos de 2), que el orden no importa (3 × 2 = 2 × 3) y el truco de la tabla (por 4 es el doble del doble; por 9 es por 10 menos un grupo).
+  2. **🔢 Cuenta:** decir la tabla en orden, de n en n, viendo cada resultado en el ábaco de la pantalla.
+  3. **⭐ Practica:** los resultados salteados y de memoria. Si falla, Mapi le da una pista con lo que ya sabe y ese resultado vuelve a salir al final.
+
+  Cada resultado tiene su caja de repaso: sube cuando lo responde bien y rápido (6 segundos o menos), como máximo una vez por día, y vuelve a la caja 1 si se equivoca. Se domina en la caja 4, es decir, al recordarlo en 4 días distintos. La tabla siguiente se abre cuando la anterior tiene 8 resultados recordados en 2 días. La **práctica de hoy** (unos 3 minutos) junta los resultados que tocan repasar, primero los que más le cuestan.
+
+  El **mapa de las tablas** (la tabla del 1 al 10) se pinta a medida que los recuerda: amarillo, aprendiendo; verde claro, casi; verde, dominado. Tocar una casilla la muestra con bolitas. La práctica de las tablas cuenta para la racha y abre los juegos.
 - 🎮 **Juegos:** se abren como premio después de practicar ese día (en pantalla, con la hoja o con el dictado). Hay dos grupos.
 
   **🧮 Con tu ábaco** (se juegan con el ábaco físico; la app dicta o muestra, cronometra y revisa):
@@ -43,8 +51,8 @@ La app tiene cinco secciones en la barra inferior:
 - 🏅 **Logros:** estrellas, racha, sesiones y un álbum de medallas: primera lección, sesión perfecta, rachas, dictados, juegos y una por cada módulo terminado.
 - 🧮 **Ábaco:** ábaco libre para jugar, y «¿Cómo se hace?» para ver paso a paso cualquier suma o resta.
 - 👨‍👩‍👧 **Padres** (con una multiplicación para entrar):
-  - hojas para imprimir del nivel, de caligrafía (estilo Kumon 4A, solo en papel) y de dictado, con hoja de respuestas;
-  - progreso (ruta, juegos y dictados), ajustes (nivel, tipo de ábaco, voz, cifras del dictado), historial y copia de seguridad.
+  - hojas para imprimir del nivel, de caligrafía (estilo Kumon 4A, solo en papel), de dictado y de tablas (la tabla en orden y 20 resultados salteados), con hoja de respuestas;
+  - progreso (ruta, tablas, juegos y dictados), ajustes (nivel, tipo de ábaco, voz, cifras del dictado), historial y copia de seguridad.
 
 Durante la sesión, el botón **«?»** abre la guía del nivel en cualquier momento. Mientras está abierta el tiempo se pausa, y al terminar se vuelve al mismo ejercicio.
 
@@ -123,6 +131,7 @@ Con internet, la app siempre pide la versión actual. Al detectar una versión n
 | `js/curriculum.js` | 25 niveles en 8 módulos con sus lecciones, generadores de ejercicios con semilla y pasos para enseñar, guiar y explicar |
 | `js/soroban.js` | Soroban en SVG: tocar o deslizar las cuentas, flechas del teclado |
 | `js/caligrafia.js` | Trazos de los números 0–9 con su orden, para las hojas de caligrafía |
+| `js/tablas.js` | Tablas de multiplicar: orden, lecciones con bolitas, trucos, cajas de repaso por resultado, práctica de hoy, pistas y hojas |
 | `js/juegos.js` | Los juegos con el ábaco físico (pon el número, escucha y calcula, mira y calcula) y los de concentración (Schulte, memoria de cifras, flash del ábaco y Corsi), con niveles que suben con dominio |
 | `js/app.js` | Lógica de la app: mapa de progreso, sesión con ayuda «?», estrellas y medallas, Mapi y su voz, práctica en papel, dictado, impresión y padres |
 | `manifest.webmanifest`, `sw.js`, `icons/` | App instalable y sin conexión |
